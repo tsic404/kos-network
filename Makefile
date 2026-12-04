@@ -1,5 +1,5 @@
-# Local entry points for the network system application. CI runs `lint` and
-# `test`, mirroring these targets one to one.
+# Local entry points for the network system application. CI runs `lint`,
+# `test` and `acceptance`, mirroring these targets one to one.
 #
 # The product is a Go module: the page declaration, the item readings, the
 # endpoint action surface and the browser-local acknowledgement, plus the

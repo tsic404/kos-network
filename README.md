@@ -84,7 +84,7 @@ KUBEBUILDER_ASSETS=$PWD/bin/envtest go test ./tests/acceptance/NET-TC-1/ -count=
 
 当前验收用例：`NET-TC-1`（P1）、`NET-TC-73`（P0）、`NET-TC-74`（P0）、`NET-TC-75`（P1）、
 `NET-TC-76`（P1）、`NET-TC-77`（P1）、`NET-TC-78`（P1）、`NET-TC-79`（P1）、`NET-TC-169`（P1）、
-`NET-TC-80`（P2）、`NET-TC-170`（P2）。`tests/acceptance/install/` 覆盖本仓打包产物的装载、卸载与重装
+`NET-TC-80`（P2）、`NET-TC-170`（P2）、`NET-TC-171`（P1）。`tests/acceptance/install/` 覆盖本仓打包产物的装载、卸载与重装
 （`KOSD-AC-72`；`KOSD-TC-155` 的用例目录属 kosd 仓）。
 
 ## 边界

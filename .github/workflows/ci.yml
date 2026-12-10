@@ -1,11 +1,11 @@
 name: CI
 
-# The check a pull request can show before it is merged. The steps mirror the
-# Makefile entry points one to one: formatting and vet run on their own, then
-# the test suite runs against a real API server, and the acceptance suite runs
-# once more on its own entry point so a case that is only added there still
-# executes. The pinned control-plane version is read from the Makefile, which
-# is its only declaration.
+# The check a pull request can show before it is merged. The unit job mirrors
+# the Makefile entry points one to one: formatting and vet, the production unit
+# suite, the coverage gate, then the gate's own below-threshold path. The
+# integration job installs this repository's packaged artifact against the
+# pinned envtest control plane. The Go version is read from go.mod, its only
+# declaration.
 
 on:
   pull_request:
@@ -36,6 +36,26 @@ jobs:
       - name: Format and vet
         run: make lint
 
+      - name: Unit tests
+        run: make test
+
+      - name: Coverage gate
+        run: make cover
+
+      - name: Coverage gate rejects below-threshold
+        run: make cover-negative
+
+  integration:
+    name: Install artifact
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
       - name: Read the pinned envtest version
         id: envtest
         run: echo "version=$(make -s envtest-version)" >> "$GITHUB_OUTPUT"
@@ -46,8 +66,5 @@ jobs:
           path: bin/envtest
           key: envtest-${{ runner.os }}-${{ runner.arch }}-v${{ steps.envtest.outputs.version }}
 
-      - name: Unit and acceptance tests
-        run: make test
-
-      - name: Acceptance suite
-        run: make acceptance
+      - name: Install, uninstall and reinstall the packaged artifact
+        run: make integration

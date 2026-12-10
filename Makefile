@@ -29,7 +29,7 @@ ENVTEST_BINARIES := kube-apiserver etcd
 # can pass SHA512SUM="shasum -a 512".
 SHA512SUM ?= sha512sum
 
-.PHONY: all build verify fmt-check vet lint test cover cover-negative integration acceptance envtest-version envtest-assets clean
+.PHONY: all build verify fmt-check vet lint test cover cover-negative integration envtest-version envtest-assets clean
 
 all: verify test
 
@@ -97,13 +97,6 @@ cover-negative:
 # server. It is external to the unit coverage gate.
 integration: envtest-assets
 	KUBEBUILDER_ASSETS="$(ENVTEST_ASSETS)" $(GO) test ./tests/integration/... -count=1 -v
-
-# acceptance runs the legacy suite restored until the mapping is confirmed.
-# The cleanup that removes it happens only after that confirmation, separately.
-# Every package starts its own envtest control plane, and starting all thirteen
-# at once times out here, so the packages run one at a time.
-acceptance: envtest-assets
-	KUBEBUILDER_ASSETS="$(ENVTEST_ASSETS)" $(GO) test ./tests/acceptance/... -count=1 -v -p 1
 
 # envtest-version is the only place the pinned control-plane version is written
 # down: CI reads it for the cache key, so the two cannot drift apart.

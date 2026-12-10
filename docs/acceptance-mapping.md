@@ -16,12 +16,10 @@
 | 不在本期（内核承载） | 入口准入与唯一性判定、目标应用不可变校验、反查 API、端口分配执行、依赖组件删除门禁、安装/卸载流水线由 kosd 实现；本仓只读取其结果，证据在各内核仓自己的测试，不在此复制 |
 | 需要真实制品与 API 服务器 | 本仓打包产物的安装/卸载/重装，以及入口动作的真实创建、路径更新后的下游同步与删除，无法用进程内假依赖证明；保留为独立集成入口（见下） |
 
-旧套件位于迁移前提交 `b5f756a` 的 `tests/acceptance/`（12 个 TC 目录、`support/`
-与 `install/`）。本 head **仍保留该旧目录**：`make acceptance` 运行它，`support/`
-同时保留在 `tests/acceptance/support`（旧入口）与 `tests/integration/support`
-（迁移后独立入口）两处，待映射经评审确认后再单独清理旧目录，不把清理混入本 head。
-12 个 TC 目录的断言已按本文件映射到 `pkg/network/` 单测或 `tests/integration/`
-独立入口；`make integration` 只跑迁移后的独立入口。
+旧套件曾位于迁移前提交 `b5f756a` 的 `tests/acceptance/`（12 个 TC 目录、`support/`
+与 `install/`）。其断言已按本文件映射到 `pkg/network/` 单测或 `tests/integration/`
+独立入口；旧目录与 `make acceptance` 目标在映射经评审确认后删除，`make integration`
+只跑迁移后的独立入口。
 
 ## 独立集成入口
 
@@ -72,18 +70,13 @@
 | NET-TC-171 | 确认、无答案探测的准确 host/观测时间/证书与告警不变：`dns_test.go::TestResolution__an_empty_answer_is_a_result_not_a_failure`、`acknowledge_test.go::TestAcknowledgements__an_acknowledged_alert_stays_acknowledged_until_the_certificate_changes`；窄窗声明顺序：`package_test.go::TestDeclaration__keeps_the_narrow_window_item_order` | 真实窄窗宿主渲染由页面外壳承载，不在本仓单测 |
 | `install`（本仓工件） | 清单与摘要：`package_test.go::TestPackageArtifactCarriesTheManifestAndItsDigest` | 安装/卸载/重装发布字节：`tests/integration/install/install_test.go::TestInstallAppearsAndUninstallWithdrawsOnlyThisProduct`（`make integration`）；内核组件安装语义：`tests/acceptance/KOSD-TC-155/tc155_test.go::TestTC155SystemApplicationAppearsAndDisappears` |
 
-## 清理顺序（如实记录，不补造签核）
+## 清理记录
 
-本 head 暂时保留旧 `tests/acceptance/` 及其 `support/`、`install/` 入口，并恢复
-`make acceptance` 目标，以便在映射获确认前旧门禁仍然可运行。
+映射经评审确认后，旧 `tests/acceptance/`（12 个 TC 目录、`support/`、`install/`）
+与 `make acceptance` 目标已删除；迁移后的独立入口保留在 `tests/integration/`。
 
-此前的提交在同一提交内先迁移并删除旧目录；映射签核发生在删除之后的评审轮次，
-仓库中没有清理前已获签核的可访问记录。`b5f756a` + 本 head 单测、保留旧目录时的
-通过是**事后重放**，不当作清理前签核，也不把本轮评审倒填为清理前确认。
-
-清理旧目录的动作留到映射获确认之后另行执行；本 head 只恢复旧入口、不改写上述
-顺序偏差。尚未有进程内等价证据的独立验收（制品安装、真实入口动作）保留在
-`tests/integration/`，不受后续清理影响。
+此前的提交曾在同一提交内先迁移并删除旧目录，签核发生在之后的评审轮次；这段顺序
+偏差保留在记录中，不把清理时的评审倒填为清理前签核。
 
 ## 覆盖率口径
 
@@ -94,17 +87,3 @@
 - 迁移后：同提交 `make cover` 实测 `274/290 = 94.48%`；`make cover-negative` 校验覆盖率门禁本身拒绝低于阈值的实测值。
 - `tests/integration/` 不计入上述分母，也不计入覆盖率分子。
 
-## 清理范围（待映射确认后执行）
-
-映射获确认后，另行删除 `tests/acceptance/` 的 12 个 TC 目录、`support/` 与
-`install/`，并删除 `make acceptance` 目标。迁移后的独立入口
-（`tests/integration/install`、`tests/integration/endpoint-actions`）保留，`make
-integration` 与 CI 集成作业只跑它们。
-
-当前 head 的 Makefile 同时保留 `acceptance`（旧套件，`make acceptance` 可运行，
-本轮不在 CI 重复执行）与 `integration`（独立入口）两个目标；CI 单元作业跑
-`lint`/`test`/`cover`/`cover-negative`，集成作业跑 `make integration`（目标内已带 `-v`）。
-旧套件在本 head 以 `make acceptance`（内部为 `go test ./tests/acceptance/...
--count=1 -v -p 1`）实测 13 个包全部通过：NET-TC-1、NET-TC-73…80、NET-TC-169…171
-与 `install`，`support/` 无测试文件。各包自起 envtest 控制面，并发启动会超时，
-因此该目标串行执行；完整输出附在同一完整 head 的交付说明中。

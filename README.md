@@ -77,14 +77,13 @@ make test           # 生产包单测（进程内：假集群与固定解析器�
 make cover          # 单测语句覆盖率门禁（默认 ≥80%）
 make cover-negative # 证明门禁会拒绝低于阈值的覆盖率
 make integration    # 迁移后的独立入口：制品生命周期与入口动作契约（envtest）
-make acceptance     # 旧验收套件，映射确认前暂时保留（envtest）
 ```
 
 `make cover` 报告 Go 语句覆盖率，不是行命中率：分母为 `pkg/` 生产代码的全部可执行语句，
 零命中计入；测试与第三方代码不计入。覆盖率门禁比对原始计数，四舍五入不能把低于阈值的值放行。
 旧验收套件的断言已迁为单测或独立入口，逐项对照见
-[`docs/acceptance-mapping.md`](docs/acceptance-mapping.md)；旧 `tests/acceptance/` 在映射
-经评审确认前暂时保留，确认后另行清理。`tests/integration/` 不计入单测覆盖率。
+[`docs/acceptance-mapping.md`](docs/acceptance-mapping.md)；旧 `tests/acceptance/` 已在
+映射经评审确认后删除。`tests/integration/` 不计入单测覆盖率。
 内核侧的准入、分配、删除门禁与安装流水线仍由 kosd 的测试承载，本仓不复制。
 
 ## 边界

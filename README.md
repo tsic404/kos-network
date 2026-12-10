@@ -17,8 +17,8 @@ KOS 系统应用项目：网络视图扩展包 — 入口、证书、端口台�
 | `pkg/network/providers.go` | 网络 Provider 能力 | `NET-C-1`，引用 `KOSD-C-47` |
 | `pkg/network/actions.go` | 入口创建、修改、删除，只经控制面 API | `NET-C-2`，引用 `KOSD-C-12` |
 | `pkg/network/manifest.go` | 打包清单与带摘要的工件 | `KOSD-C-17`、`KOSD-C-18`，引用 `SDK-C-3`、`SDK-C-4` |
-| `tests/acceptance/<TC-id>/` | 验收用例，目录名取设计编号 | `03-acceptance.md` 的对应条目 |
-| `tests/acceptance/support/` | 用例装配：控制面、页面外壳、已安装的网络包 | — |
+| `pkg/network/*_test.go` | 生产包单测：页面读模型、入口动作、证书告警、台账、探测与 Provider | `NET-AC-1`、`NET-AC-37`～`AC-40`、`NET-AC-79`～`AC-81`、`KOSD-AC-72`（本仓工件） |
+| `docs/acceptance-mapping.md` | 旧验收用例到单测的逐项映射与清理记录 | `03-acceptance.md` 的对应条目 |
 
 ## 页面声明
 
@@ -71,21 +71,21 @@ KOS 系统应用项目：网络视图扩展包 — 入口、证书、端口台�
 ## 构建与测试
 
 ```sh
-make lint        # gofmt 检查 + go vet
-make test        # 单元与验收用例（需要 envtest 资产）
-make acceptance  # 只跑 tests/acceptance/，-v
+make lint           # gofmt 检查 + go vet
+make verify         # lint 的兼容入口，默认 make 与 all 目标执行它
+make test           # 生产包单测（进程内：假集群与固定解析器）
+make cover          # 单测语句覆盖率门禁（默认 ≥80%）
+make cover-negative # 证明门禁会拒绝低于阈值的覆盖率
+make integration    # 迁移后的独立入口：制品生命周期与入口动作契约（envtest）
+make acceptance     # 旧验收套件，映射确认前暂时保留（envtest）
 ```
 
-`make test` 与 `make acceptance` 会先下载并校验 envtest 资产；只想跑一个用例时：
-
-```sh
-KUBEBUILDER_ASSETS=$PWD/bin/envtest go test ./tests/acceptance/NET-TC-1/ -count=1 -v
-```
-
-当前验收用例：`NET-TC-1`（P1）、`NET-TC-73`（P0）、`NET-TC-74`（P0）、`NET-TC-75`（P1）、
-`NET-TC-76`（P1）、`NET-TC-77`（P1）、`NET-TC-78`（P1）、`NET-TC-79`（P1）、`NET-TC-169`（P1）、
-`NET-TC-80`（P2）、`NET-TC-170`（P2）、`NET-TC-171`（P1）。`tests/acceptance/install/` 覆盖本仓打包产物的装载、卸载与重装
-（`KOSD-AC-72`；`KOSD-TC-155` 的用例目录属 kosd 仓）。
+`make cover` 报告 Go 语句覆盖率，不是行命中率：分母为 `pkg/` 生产代码的全部可执行语句，
+零命中计入；测试与第三方代码不计入。覆盖率门禁比对原始计数，四舍五入不能把低于阈值的值放行。
+旧验收套件的断言已迁为单测或独立入口，逐项对照见
+[`docs/acceptance-mapping.md`](docs/acceptance-mapping.md)；旧 `tests/acceptance/` 在映射
+经评审确认前暂时保留，确认后另行清理。`tests/integration/` 不计入单测覆盖率。
+内核侧的准入、分配、删除门禁与安装流水线仍由 kosd 的测试承载，本仓不复制。
 
 ## 边界
 

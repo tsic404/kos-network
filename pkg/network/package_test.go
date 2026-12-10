@@ -9,9 +9,11 @@ import (
 	"github.com/tsic404/kosd/pkg/extension"
 )
 
-// TestDeclarationLoads checks that the network page is accepted as declared and
-// carries the sources NET-C-1 names (KOSD-C-18, DASH-C-22).
-func TestDeclarationLoads(t *testing.T) {
+// TestDeclaration__accepts_the_declared_page_sources_routes_and_binding checks
+// that the network page is accepted as declared and carries the item sources,
+// the three endpoint routes and the row's update binding (NET-C-1, NET-C-2,
+// KOSD-C-18, DASH-C-22).
+func TestDeclaration__accepts_the_declared_page_sources_routes_and_binding(t *testing.T) {
 	loaded, err := Declaration().Load()
 	if err != nil {
 		t.Fatalf("load declaration: %v", err)
@@ -65,32 +67,64 @@ func TestDeclarationLoads(t *testing.T) {
 	}
 
 	// The three read-only items state why and offer no modification entry.
-	for _, id := range []string{ItemLedger, ItemResolution, ItemProviders} {
+	for _, id := range []string{ItemCertificates, ItemCertificateAlerts, ItemLedger, ItemResolution, ItemProviders, ItemAcknowledgements} {
 		item := itemOf(t, page, id)
 		if item.Reason == "" || item.Action != "" {
 			t.Fatalf("read-only item %q = %+v, want a reason and no entry", id, item)
 		}
 	}
 
-	// The endpoint actions are registered control-plane writes and nothing else.
-	wantActions := map[string]string{
-		ActionCreateEndpoint: http.MethodPost,
-		ActionUpdateEndpoint: http.MethodPut,
-		ActionDeleteEndpoint: http.MethodDelete,
+	// The endpoint actions are the registered control-plane writes, each on its
+	// own Endpoint route and method, and the endpoint row binds the update one.
+	wantRoutes := map[string]struct{ method, path string }{
+		ActionCreateEndpoint: {http.MethodPost, "/api/v1/resources/Endpoint?namespace={namespace}"},
+		ActionUpdateEndpoint: {http.MethodPut, "/api/v1/resources/Endpoint/{name}?namespace={namespace}"},
+		ActionDeleteEndpoint: {http.MethodDelete, "/api/v1/resources/Endpoint/{name}?namespace={namespace}"},
 	}
-	if len(page.Actions) != len(wantActions) {
+	if len(page.Actions) != len(wantRoutes) {
 		t.Fatalf("actions = %v, want create, update and delete", page.Actions)
 	}
+	declaredActions := map[string]extension.Action{}
 	for _, action := range page.Actions {
-		method, known := wantActions[action.ID]
+		want, known := wantRoutes[action.ID]
 		if !known {
 			t.Fatalf("undeclared action %q", action.ID)
 		}
-		if action.Method != method {
-			t.Fatalf("action %s method = %s, want %s", action.ID, action.Method, method)
+		if action.Method != want.method {
+			t.Fatalf("action %s method = %s, want %s", action.ID, action.Method, want.method)
 		}
-		if !strings.HasPrefix(action.Path, "/api/v1/") {
-			t.Fatalf("action %s path %q is not a control-plane API path", action.ID, action.Path)
+		if action.Path != want.path {
+			t.Fatalf("action %s path = %q, want %q", action.ID, action.Path, want.path)
+		}
+		declaredActions[action.ID] = action
+	}
+	endpoints := itemOf(t, page, ItemEndpoints)
+	if endpoints.Action != ActionUpdateEndpoint {
+		t.Fatalf("the endpoint row binds %q, want %q", endpoints.Action, ActionUpdateEndpoint)
+	}
+	if _, bound := declaredActions[endpoints.Action]; !bound {
+		t.Fatalf("the endpoint row binds undeclared action %q", endpoints.Action)
+	}
+}
+
+// TestDeclaration__keeps_the_narrow_window_item_order checks the one ordered
+// read a narrow panel walks: the endpoint detail, its certificate, the alert,
+// the probe result and the local acknowledgement record keep their relative
+// order in the declaration (NET-C-4, DASH-C-80).
+func TestDeclaration__keeps_the_narrow_window_item_order(t *testing.T) {
+	page := networkPage()
+	order := make(map[string]int, len(page.Items))
+	for index, item := range page.Items {
+		order[item.ID] = index
+	}
+	for _, pair := range [][2]string{
+		{ItemEndpoints, ItemCertificates},
+		{ItemCertificates, ItemCertificateAlerts},
+		{ItemCertificateAlerts, ItemResolution},
+		{ItemCertificateAlerts, ItemAcknowledgements},
+	} {
+		if order[pair[0]] >= order[pair[1]] {
+			t.Fatalf("item %q is not before %q in the page read: %v", pair[0], pair[1], order)
 		}
 	}
 }

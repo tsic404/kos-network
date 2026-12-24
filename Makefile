@@ -1,5 +1,5 @@
 # Local entry points for the network system application. CI runs `lint`,
-# `test`, `cover` and `integration`, mirroring these targets one to one;
+# `test`, `cover`, `integration` and `pack`, mirroring these targets one to one;
 # nothing here pushes or publishes: the repository is the delivery.
 #
 # The product is a Go module: the page declaration, the item readings, the
@@ -29,7 +29,7 @@ ENVTEST_BINARIES := kube-apiserver etcd
 # can pass SHA512SUM="shasum -a 512".
 SHA512SUM ?= sha512sum
 
-.PHONY: all build verify fmt-check vet lint test cover cover-negative integration envtest-version envtest-assets clean
+.PHONY: all build verify fmt-check vet lint test cover cover-negative integration pack envtest-version envtest-assets clean
 
 all: verify test
 
@@ -56,13 +56,13 @@ lint: verify
 # test runs the pure unit suite: the product reads a fake cluster and a fixed
 # resolver, so neither a control plane, a device nor a network is needed.
 test:
-	$(GO) test ./pkg/... -count=1 -v
+	$(GO) test ./pkg/... ./cmd/... -count=1 -v
 
 # cover runs the production unit suite and fails when the statement rate is
 # below COVERAGE_MIN. The comparison happens on the raw counts, so a value
 # rounding up to the threshold cannot pass, and a zero denominator fails.
 cover:
-	$(GO) test ./pkg/... -count=1 -covermode=count -coverprofile=$(COVERAGE_FILE)
+	$(GO) test ./pkg/... ./cmd/... -count=1 -covermode=count -coverprofile=$(COVERAGE_FILE)
 	@total=$$(awk 'NR>1 {t+=$$2} END {print t+0}' $(COVERAGE_FILE)); \
 	covered=$$(awk 'NR>1 && $$3>0 {c+=$$2} END {print c+0}' $(COVERAGE_FILE)); \
 	pct=$$(awk -v c=$$covered -v t=$$total 'BEGIN {printf "%.2f", (t ? 100*c/t : 0)}'); \
@@ -97,6 +97,11 @@ cover-negative:
 # server. It is external to the unit coverage gate.
 integration: envtest-assets
 	KUBEBUILDER_ASSETS="$(ENVTEST_ASSETS)" $(GO) test ./tests/integration/... -count=1 -v
+
+# pack writes the extension package and its digest sidecar from
+# network.Artifact().
+pack:
+	$(GO) run ./cmd/kos-network-pack -out dist/kos-network.tar
 
 # envtest-version is the only place the pinned control-plane version is written
 # down: CI reads it for the cache key, so the two cannot drift apart.
@@ -136,4 +141,5 @@ envtest-assets:
 
 clean:
 	$(GO) clean -testcache
+	rm -rf dist
 	rm -f $(COVERAGE_FILE)

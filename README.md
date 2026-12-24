@@ -16,17 +16,17 @@ KOS 系统应用：网络视图扩展包。面向在 KOS 桌面查看入口、�
 
 - 七项展示：入口、证书、到期提醒、端口台账、域名解析、Provider 能力与浏览器本地确认记录；每项带来源类型，只读项带只读原因。确认记录目前只是本仓声明的数据约定，当前桌面未绘制确认控件。
 - 入口动作只有三条控制面写（创建、修改、删除 `Endpoint`）；路由对象由入口调和器独占写（KOSD-C-43）。
-- **本仓没有打包命令**：制品由 `pkg/network.Artifact()` 调用 kos-sdk 的打包路径生成，仓库没有对应的 CLI 入口；当前只有 `tests/integration` 驱动它。下游装载只适用于手头已有经核验证制品的运维者；本仓不提供取得该制品的维护命令。
+- **打包命令**：`make pack` 调用 `pkg/network.Artifact()`，经 kos-sdk 的打包路径写出 `dist/kos-network.tar` 与 `.digest`；集成测试也直接调用同一函数。
 
 ## 前置
 
 - 构建与自测：Go（模块语言版本见 `go.mod`）、`make`。
 - 装载与查看页面：可用的 KOS 集群（kosd 控制面与桌面）、可登录账号；要有入口与证书对象，解析探测需要 DNS 可达。
-- 装载需要先有可装载的制品字节；本仓未提供生成命令，见上节。
+- 装载需要先有可装载的制品字节；`make pack` 生成，见上节。
 
 ## 制品（本机实测）
 
-`pkg/network.Artifact()` 是公共 Go API，返回经 kos-sdk 打包的包、档案字节与错误；本仓没有把它写成文件的命令。2026-12-11 在本机调用该函数实测：摘要 `sha256:35a98f6160209eef8f69deaf07c4a80f585f914820ca2f1ccadfe39750c0525c`，包大小 1244 字节。这不是本仓发布的制品，读者不能据此直接取得文件；可维护的可执行入口只有 `make integration`（把制品装进 envtest 控制面），它不产出可分发文件。
+`pkg/network.Artifact()` 是公共 Go API，返回经 kos-sdk 打包的包、档案字节与错误；`make pack` 调用它写出 `dist/kos-network.tar` 与 `.digest`。2026-12-11 在本机调用该函数实测：摘要 `sha256:35a98f6160209eef8f69deaf07c4a80f585f914820ca2f1ccadfe39750c0525c`，包大小 1244 字节。合入 `main` 或推送 `v*` 标签后，CI 的 `publish` 作业把同一包与 `.digest` 发布到 `ghcr.io/tsic404/kos-network`（标签 `main`、`sha-<提交短码>` 或标签名），可用 `oras pull ghcr.io/tsic404/kos-network:<tag>` 取回；`make integration` 仍把该制品装进 envtest 控制面。
 
 ## 入口与观察终点
 
@@ -34,7 +34,7 @@ E5 共通的包投递、组件创建、激活确认与清理只由 kosd 维护�
 
 本应用制品与前置：
 
-- 制品：本仓没有打包命令；`pkg/network.Artifact()` 返回经 kos-sdk 打包的包、档案字节与错误。2026-12-11 本机调用摘要 `sha256:35a98f6160209eef8f69deaf07c4a80f585f914820ca2f1ccadfe39750c0525c`（1244 字节）；这不是发布制品，读者不能据此直接取得文件，可维护入口只有 `make integration`（不产出可分发的文件）。
+- 制品：`make pack` 输出 `dist/kos-network.tar` 与 `.digest`（来自 `pkg/network.Artifact()`）；2026-12-11 本机调用摘要 `sha256:35a98f6160209eef8f69deaf07c4a80f585f914820ca2f1ccadfe39750c0525c`（1244 字节），合入后按上节发布到 `ghcr.io/tsic404/kos-network`。
 - 依赖与适用版本：kosd 页面服务、桌面、DNS 可达；框架版本 `1.1`。
 - 角色与样本：Owner/Member/Guest；合成入口与证书对象。
 - 桌面入口：网络面板。
